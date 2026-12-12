@@ -198,10 +198,8 @@ function update(dt) {
   // Get input
   const inputX = gameState.input.getInputX();
 
-  // Update physics
-  physics.updateWind(dt);
-  physics.updateBalloon(dt, inputX);
-  physics.updateWindVisuals(dt, gameState.cameraY);
+  // Update physics (includes wind, balloon, string, wind visuals, altitude, level complete check)
+  physics.update(dt, inputX);
 
   // Update camera (follow balloon)
   gameState.cameraY = physics.getCameraY();
