@@ -114,7 +114,7 @@ export class Renderer {
   }
 
   // ─── Main Render ───
-  render(gameState, deltaTime = 16) {
+  render(gameState, deltaTime = 16, inputHandler = null) {
     const ctx = this.ctx;
     const cfg = this.config;
     const w = this.canvas.width;
@@ -147,6 +147,11 @@ export class Renderer {
     this.renderPopDebris(ctx, gameState.balloon);
 
     ctx.restore();
+
+    // Render touch indicator (screen space, no camera transform)
+    if (inputHandler && inputHandler.isDragging) {
+      this.renderTouchIndicator(ctx, inputHandler, cameraY);
+    }
 
     // HUD is rendered in HTML overlay, not canvas
   }
@@ -1047,6 +1052,47 @@ export class Renderer {
 
       ctx.restore();
     }
+  }
+
+  renderTouchIndicator(ctx, inputHandler, cameraY) {
+    const touchPos = inputHandler.getTouchPosition();
+    if (!touchPos) return;
+
+    const ctx = this.ctx;
+    const x = touchPos.x;
+    const y = touchPos.y;
+
+    // Draw a subtle circle at finger position to show touch area
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = '#FF6B6B';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Small dot at exact touch point
+    ctx.fillStyle = 'rgba(255, 107, 107, 0.5)';
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Line from touch to balloon (visual guide)
+    const balloonScreenX = inputHandler.balloonScreenX || 0;
+    const balloonScreenY = inputHandler.balloonScreenY || 0;
+    if (balloonScreenX && balloonScreenY) {
+      ctx.strokeStyle = 'rgba(255, 107, 107, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(balloonScreenX, balloonScreenY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
   }
 
   // ─── Resize ───

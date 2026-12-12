@@ -5,13 +5,14 @@
 import { CONFIG, LEVEL_1_CONFIG } from './config.js';
 
 export class Bird {
-  constructor(scaledConfig, spawnX, spawnY, pathType, size, colorScheme, direction) {
+  constructor(scaledConfig, spawnX, spawnY, pathType, size, colorScheme, colorIndex, direction) {
     this.config = scaledConfig;
     this.x = spawnX;
     this.y = spawnY;
     this.pathType = pathType;
     this.size = size;
     this.colorScheme = colorScheme;
+    this.colorIndex = colorIndex;
     this.direction = direction; // 1 = right, -1 = left
     this.speed = this.config.birds.baseSpeed * (0.8 + Math.random() * 0.4) * (1 / (size / this.config.birds.minSize));
     this.life = 0;
@@ -399,7 +400,8 @@ export class BirdSpawner {
     const size = cfg.minSize + Math.random() * (cfg.maxSize - cfg.minSize);
 
     // Color scheme
-    const colorScheme = cfg.bodyColors[Math.floor(Math.random() * cfg.bodyColors.length)];
+    const colorIndex = Math.floor(Math.random() * cfg.bodyColors.length);
+    const colorScheme = cfg.bodyColors[colorIndex];
 
     // Direction and spawn position
     const direction = Math.random() < 0.5 ? -1 : 1;
@@ -419,7 +421,7 @@ export class BirdSpawner {
         spawnY = cameraY + screenH * (0.1 + Math.random() * 0.8);
     }
 
-    const bird = new Bird(this.config, spawnX, spawnY, pathType, size, colorScheme, direction);
+    const bird = new Bird(this.config, spawnX, spawnY, pathType, size, colorScheme, colorIndex, direction);
     this.activeBirds.push(bird);
     return bird;
   }
