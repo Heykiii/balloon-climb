@@ -181,6 +181,74 @@ export class AudioEngine {
     });
   }
 
+  playLevelComplete() {
+    if (!this.enabled || !this.audioContext) return;
+
+    const now = this.audioContext.currentTime;
+    // Major chord: C5 (523.25), E5 (659.25), G5 (783.99), C6 (1046.5)
+    const baseFreq = 523.25; // C5
+    const chordNotes = [1, 5/4, 3/2, 2]; // Major chord ratios: 1, 1.25, 1.5, 2
+    const arpeggioDelay = 0.1; // Time between notes
+    const noteDuration = 0.5;
+
+    chordNotes.forEach((ratio, i) => {
+      const freq = baseFreq * ratio;
+      const startTime = now + i * arpeggioDelay;
+
+      // Main oscillator
+      const osc = this.audioContext.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      const gain = this.audioContext.createGain();
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.25, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.01, startTime + noteDuration);
+
+      osc.connect(gain);
+      gain.connect(this.musicGain);
+
+      osc.start(startTime);
+      osc.stop(startTime + noteDuration + 0.1);
+
+      // Add subtle harmonic
+      const harmOsc = this.audioContext.createOscillator();
+      harmOsc.type = 'sine';
+      harmOsc.frequency.setValueAtTime(freq * 2, startTime);
+
+      const harmGain = this.audioContext.createGain();
+      harmGain.gain.setValueAtTime(0, startTime);
+      harmGain.gain.linearRampToValueAtTime(0.08, startTime + 0.02);
+      harmGain.gain.exponentialRampToValueAtTime(0.001, startTime + noteDuration);
+
+      harmOsc.connect(harmGain);
+      harmGain.connect(this.musicGain);
+
+      harmOsc.start(startTime);
+      harmOsc.stop(startTime + noteDuration + 0.1);
+    });
+
+    // Final resolving chord (all notes together)
+    const chordTime = now + chordNotes.length * arpeggioDelay;
+    chordNotes.forEach((ratio, i) => {
+      const freq = baseFreq * ratio;
+      const osc = this.audioContext.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, chordTime);
+
+      const gain = this.audioContext.createGain();
+      gain.gain.setValueAtTime(0, chordTime);
+      gain.gain.linearRampToValueAtTime(0.15 / (i + 1), chordTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, chordTime + 1.5);
+
+      osc.connect(gain);
+      gain.connect(this.musicGain);
+
+      osc.start(chordTime);
+      osc.stop(chordTime + 1.5);
+    });
+  }
+
   playBirdChirp(x, y) {
     if (!this.enabled || !this.audioContext) return;
     const cfg = this.config.audio.birdChirp;

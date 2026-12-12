@@ -78,6 +78,10 @@ export class HapticsManager {
     await this.trigger(this.config.haptics.styles.birdNear);
   }
 
+  async levelComplete() {
+    await this.trigger('medium');
+  }
+
   setEnabled(enabled) {
     this.enabled = enabled;
   }

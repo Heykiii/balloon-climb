@@ -1,8 +1,8 @@
 /**
- * Game Entities - Birds, Coins, and Particle Effects
+ * Game Entities - Birds, Coins, and Particle Effects for Level 1
  */
 
-import { CONFIG } from './config.js';
+import { CONFIG, LEVEL_1_CONFIG } from './config.js';
 
 export class Bird {
   constructor(scaledConfig, spawnX, spawnY, pathType, size, colorScheme, direction) {
@@ -45,14 +45,6 @@ export class Bird {
           centerY: this.y,
           phase: Math.random() * Math.PI * 2,
         };
-      case 'circle':
-        return {
-          radius: cfg.circleRadius * (0.7 + Math.random() * 0.6),
-          centerX: this.x,
-          centerY: this.y,
-          angle: 0,
-          direction: this.direction,
-        };
       default: // straight
         return {
           angle: (Math.random() - 0.5) * 0.5 * this.direction,
@@ -74,7 +66,6 @@ export class Bird {
         this.telegraphing = false;
         this.telegraphVisible = true;
       } else {
-        // Flash during telegraph
         const flashCycle = this.config.birds.telegraphFlashDuration * 2;
         this.telegraphVisible = (this.telegraphTimer % flashCycle) < this.config.birds.telegraphFlashDuration;
       }
@@ -87,24 +78,15 @@ export class Bird {
     switch (this.pathType) {
       case 'swoop':
         this.x = params.centerX + Math.sin(this.life * params.frequency * 1000) * params.amplitude * 0.5;
-        this.y -= this.speed * dt * 0.6; // Slower vertical during swoop
+        this.y -= this.speed * dt * 0.6;
         break;
       case 'wave':
         this.x += this.speed * this.direction * dt;
         this.y = params.centerY + Math.sin(this.life * params.frequency * 1000 + params.phase) * params.amplitude;
         break;
-      case 'circle':
-        params.angle += this.direction * this.speed * dt / params.radius;
-        this.x = params.centerX + Math.cos(params.angle) * params.radius;
-        this.y = params.centerY + Math.sin(params.angle) * params.radius;
-        // Also move upward slowly
-        params.centerY -= this.speed * 0.3 * dt;
-        this.y = params.centerY + Math.sin(params.angle) * params.radius;
-        break;
       default: // straight
         this.x += this.speed * this.direction * dt * 0.5;
         this.y -= this.speed * dt;
-        // Slight curve
         this.x += Math.sin(this.life * 0.001) * 10 * dt * 1000;
         break;
     }
@@ -128,7 +110,6 @@ export class Bird {
   }
 
   getHitbox() {
-    // Return hitbox for collision detection
     return {
       x: this.x,
       y: this.y,
@@ -139,7 +120,6 @@ export class Bird {
   }
 
   getBeakDangerZone() {
-    // Returns the dangerous front portion of the bird
     const angle = this.direction === 1 ? 0 : Math.PI;
     return {
       x: this.x + Math.cos(angle) * this.size * 0.6,
@@ -182,7 +162,7 @@ export class Coin {
       this.collectTimer += deltaTime;
       const progress = Math.min(this.collectTimer / cfg.collectEffectDuration, 1);
       this.collectScale = 1 + (cfg.collectScale - 1) * this.easeOutBack(progress);
-      this.y -= 50 * dt * (1 - progress); // Float up while collecting
+      this.y -= 50 * dt * (1 - progress);
       this.alpha = 1 - progress;
 
       if (progress >= 1) {
@@ -191,18 +171,13 @@ export class Coin {
       return;
     }
 
-    // Spin animation
     this.spinAngle += cfg.spinSpeed * dt * Math.PI * 2;
-
-    // Bobbing
     this.bobPhase += cfg.bobFrequency * dt * Math.PI * 2;
     this.bobOffset = Math.sin(this.bobPhase) * cfg.bobAmplitude;
-
-    // Wind drift
     this.driftOffset += windStrength * cfg.driftSpeed * dt;
     this.x += windStrength * cfg.driftSpeed * dt;
 
-    // Magnetism - attract to balloon if close
+    // Magnetism
     const dx = balloonX - this.x;
     const dy = balloonY - (this.y + this.bobOffset);
     const dist = Math.sqrt(dx * dx + dy * dy);
@@ -227,7 +202,6 @@ export class Coin {
       if (s.alpha <= 0) this.sparkles.splice(i, 1);
     }
 
-    // Random sparkle spawn
     if (Math.random() < 0.02) {
       this.spawnSparkle();
     }
@@ -253,7 +227,6 @@ export class Coin {
     this.collected = true;
     this.collectTimer = 0;
 
-    // Burst sparkles
     for (let i = 0; i < this.config.coins.sparkleCount; i++) {
       const angle = (i / this.config.coins.sparkleCount) * Math.PI * 2 + Math.random() * 0.3;
       const speed = 80 + Math.random() * 120;
@@ -349,7 +322,6 @@ export class ParticleSystem {
       ctx.fillStyle = p.color;
       ctx.beginPath();
       if (p.size > 4) {
-        // Draw small polygon for larger particles
         const sides = 5;
         for (let i = 0; i < sides; i++) {
           const a = (i / sides) * Math.PI * 2;
@@ -372,7 +344,7 @@ export class ParticleSystem {
   }
 }
 
-// Bird Spawner
+// Bird Spawner - respects altitude stop threshold
 export class BirdSpawner {
   constructor(scaledConfig) {
     this.config = scaledConfig;
@@ -380,7 +352,7 @@ export class BirdSpawner {
     this.activeBirds = [];
   }
 
-  update(deltaTime, cameraY, physicsEngine) {
+  update(deltaTime, cameraY, physicsEngine, currentAltitudeMeters) {
     this.spawnTimer -= deltaTime;
 
     // Update existing birds
@@ -392,20 +364,26 @@ export class BirdSpawner {
       }
     }
 
+    // Check altitude stop threshold
+    const stopAltitude = this.config.birds.spawn.stopSpawnAltitude;
+    if (currentAltitudeMeters >= stopAltitude) {
+      return; // Stop spawning new birds
+    }
+
     // Spawn new birds
     if (this.spawnTimer <= 0 && this.activeBirds.length < this.config.birds.spawn.maxActive) {
-      this.spawnBird(cameraY);
+      this.spawnBird(cameraY, currentAltitudeMeters);
       this.spawnTimer = this.config.birds.spawn.minInterval +
         Math.random() * (this.config.birds.spawn.maxInterval - this.config.birds.spawn.minInterval);
     }
   }
 
-  spawnBird(cameraY) {
+  spawnBird(cameraY, currentAltitudeMeters) {
     const cfg = this.config.birds;
     const screenW = this.config.viewport.designWidth;
     const screenH = this.config.viewport.designHeight;
 
-    // Choose path type
+    // Choose path type (no circles in Level 1)
     const rand = Math.random();
     let cumulative = 0;
     let pathType = 'straight';
@@ -429,22 +407,14 @@ export class BirdSpawner {
 
     switch (pathType) {
       case 'swoop':
-        // Spawn from top, swoop down
         spawnX = screenW * (0.2 + Math.random() * 0.6);
         spawnY = cameraY - screenH * 0.2;
         break;
       case 'wave':
-        // Spawn from side
         spawnX = direction === 1 ? -size * 2 : screenW + size * 2;
         spawnY = cameraY + screenH * (0.2 + Math.random() * 0.6);
         break;
-      case 'circle':
-        // Spawn from side, circle
-        spawnX = direction === 1 ? -size * 2 : screenW + size * 2;
-        spawnY = cameraY + screenH * (0.3 + Math.random() * 0.4);
-        break;
       default:
-        // Straight across
         spawnX = direction === 1 ? -size * 2 : screenW + size * 2;
         spawnY = cameraY + screenH * (0.1 + Math.random() * 0.8);
     }
@@ -473,45 +443,58 @@ export class BirdSpawner {
   }
 }
 
-// Coin Spawner
+// Coin Spawner - respects maxTotal (35) and altitude stop threshold
 export class CoinSpawner {
   constructor(scaledConfig) {
     this.config = scaledConfig;
     this.spawnTimer = 0;
     this.activeCoins = [];
     this.totalSpawned = 0;
+    this.coinsCollected = 0;
   }
 
-  update(deltaTime, cameraY, windStrength) {
+  update(deltaTime, cameraY, windStrength, currentAltitudeMeters) {
     // Update existing coins
     for (let i = this.activeCoins.length - 1; i >= 0; i--) {
       const coin = this.activeCoins[i];
-      // We'll update coins in the main loop with balloon position
       if (!coin.active) {
         this.activeCoins.splice(i, 1);
       }
     }
 
+    // Check stop conditions: max coins reached OR altitude threshold
+    const maxCoins = this.config.coins.maxTotal;
+    const stopAltitude = this.config.coins.spawn.stopSpawnAltitude;
+
+    if (this.totalSpawned >= maxCoins || currentAltitudeMeters >= stopAltitude) {
+      return; // Stop spawning
+    }
+
     // Spawn new coins
     this.spawnTimer -= deltaTime;
     if (this.spawnTimer <= 0) {
-      this.spawnCoins(cameraY);
+      this.spawnCoins(cameraY, currentAltitudeMeters);
       this.spawnTimer = this.config.coins.spawn.minInterval +
         Math.random() * (this.config.coins.spawn.maxInterval - this.config.coins.spawn.minInterval);
     }
   }
 
-  spawnCoins(cameraY) {
+  spawnCoins(cameraY, currentAltitudeMeters) {
     const cfg = this.config.coins;
     const screenW = this.config.viewport.designWidth;
     const screenH = this.config.viewport.designHeight;
-    const spawnY = cameraY - screenH * 0.5; // Spawn above camera
+    const spawnY = cameraY - screenH * 0.5;
 
     // Check for cluster spawn
     const isCluster = Math.random() < cfg.spawn.clusterChance;
-    const count = isCluster ?
+    let count = isCluster ?
       Math.floor(cfg.spawn.clusterSize.min + Math.random() * (cfg.spawn.clusterSize.max - cfg.spawn.clusterSize.min + 1)) :
       1;
+
+    // Respect max total coins
+    const remainingSlots = cfg.maxTotal - this.totalSpawned;
+    count = Math.min(count, remainingSlots);
+    if (count <= 0) return;
 
     const baseX = screenW * (0.15 + Math.random() * 0.7);
     const baseY = spawnY - Math.random() * screenH * 0.3;
@@ -519,7 +502,7 @@ export class CoinSpawner {
     for (let i = 0; i < count; i++) {
       let x, y;
       if (isCluster) {
-        // Arrange in a curve
+        // Arrange in a gentle curve
         const angle = (i / count) * Math.PI * 0.8 - Math.PI * 0.4;
         const radius = screenW * 0.15;
         x = baseX + Math.cos(angle) * radius;
@@ -549,6 +532,7 @@ export class CoinSpawner {
         if (coin.collect()) {
           collected += coin.value;
           if (coin.isBonus) bonusCollected++;
+          this.coinsCollected++;
         }
       }
     }
@@ -566,10 +550,20 @@ export class CoinSpawner {
     return this.activeCoins;
   }
 
+  getProgress() {
+    return {
+      spawned: this.totalSpawned,
+      collected: this.coinsCollected,
+      max: this.config.coins.maxTotal,
+      remaining: this.config.coins.maxTotal - this.totalSpawned,
+    };
+  }
+
   reset() {
     this.activeCoins = [];
     this.spawnTimer = 0;
     this.totalSpawned = 0;
+    this.coinsCollected = 0;
   }
 }
 

@@ -190,7 +190,7 @@
     }
 
     /* Game Over Overlay */
-    #game-overlay {
+    #game-overlay, #level-complete-overlay {
       position: fixed;
       inset: 0;
       z-index: 200;
@@ -204,7 +204,7 @@
       animation: overlayFadeIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    #game-overlay.visible {
+    #game-overlay.visible, #level-complete-overlay.visible {
       display: flex;
     }
 
@@ -489,6 +489,28 @@
         </div>
       </div>
       <button class="play-again-btn" id="play-again-btn" aria-label="Play again">Play Again</button>
+    </div>
+  </div>
+
+  <div id="level-complete-overlay" role="dialog" aria-modal="true" aria-labelledby="level-complete-title">
+    <div class="game-over-card">
+      <h1 id="level-complete-title" class="game-over-title" style="color: #27AE60;">Level Complete! 🎉</h1>
+      <p class="game-over-subtitle">You reached the sunny skies!</p>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="level-complete-coins" style="color: #E65100;">0/35</div>
+          <div class="stat-label">Coins Collected</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="level-complete-altitude" style="color: #27AE60;">150m</div>
+          <div class="stat-label">Altitude Reached</div>
+        </div>
+      </div>
+      <div class="stat-card" style="grid-column: 1 / -1; max-width: 200px; margin: 0 auto 16px;">
+        <div class="stat-value" id="level-complete-best" style="color: #F39C12;">0m</div>
+        <div class="stat-label">Best Altitude</div>
+      </div>
+      <button class="play-again-btn" id="level-complete-replay" aria-label="Play again" style="background: linear-gradient(135deg, #27AE60 0%, #2ECC71 100%); box-shadow: 0 4px 16px rgba(39, 174, 96, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);">Play Again</button>
     </div>
   </div>
 

@@ -21,6 +21,7 @@ const gameState = {
   started: false,
   gameOver: false,
   paused: false,
+  levelComplete: false,
 
   // Entities
   balloon: null,
@@ -77,6 +78,13 @@ const windStreakLeft = document.getElementById('wind-streak-left');
 const windStreakRight = document.getElementById('wind-streak-right');
 const finalAltitude = document.getElementById('final-altitude');
 const finalCoins = document.getElementById('final-coins');
+
+// Level Complete Elements
+const levelCompleteOverlay = document.getElementById('level-complete-overlay');
+const levelCompleteReplayBtn = document.getElementById('level-complete-replay');
+const levelCompleteCoins = document.getElementById('level-complete-coins');
+const levelCompleteAltitude = document.getElementById('level-complete-altitude');
+const levelCompleteBest = document.getElementById('level-complete-best');
 
 // ─── Initialize Game ───
 async function init() {
@@ -198,9 +206,12 @@ function update(dt) {
   // Update camera (follow balloon)
   gameState.cameraY = physics.getCameraY();
 
-  // Update spawners
-  gameState.birdSpawner.update(dt, gameState.cameraY, physics);
-  gameState.coinSpawner.update(dt, gameState.cameraY, physics.wind.currentStrength);
+  // Get current altitude for spawners
+  const currentAltitudeMeters = physics.currentAltitudeMeters;
+
+  // Update spawners with altitude
+  gameState.birdSpawner.update(dt, gameState.cameraY, physics, currentAltitudeMeters);
+  gameState.coinSpawner.update(dt, gameState.cameraY, physics.wind.currentStrength, currentAltitudeMeters);
   gameState.coinSpawner.updateCoins(dt, physics.balloon.x, physics.balloon.y, physics.wind.currentStrength);
 
   // Check collisions
@@ -218,6 +229,11 @@ function update(dt) {
 
   // Update stats
   updateStats();
+
+  // Check level completion
+  if (physics.levelComplete && !gameState.levelComplete) {
+    handleLevelComplete();
+  }
 
   // Update audio ambient
   gameState.audio.updateAmbient(dt, gameState.cameraY);
@@ -300,6 +316,33 @@ function handleCoinCollect(value, isBonus) {
   // Visual feedback could be added here (particle burst at coin location)
 }
 
+function handleLevelComplete() {
+  gameState.levelComplete = true;
+  gameState.paused = true;
+
+  // Play level complete audio (major chord arpeggio)
+  gameState.audio.playLevelComplete();
+
+  // Level complete haptic (medium)
+  gameState.haptics.levelComplete?.();
+
+  // Update stats one final time
+  updateStats();
+
+  // Show level complete screen
+  showLevelComplete();
+}
+
+function showLevelComplete() {
+  const coinProgress = gameState.coinSpawner.getProgress();
+
+  levelCompleteCoins.textContent = `${coinProgress.collected}/${coinProgress.max}`;
+  levelCompleteAltitude.textContent = `${gameState.altitudeMeters}m`;
+  levelCompleteBest.textContent = `${gameState.bestAltitude}m`;
+
+  levelCompleteOverlay.classList.add('visible');
+}
+
 function handlePop(bird) {
   const physics = gameState.physics;
   const collisionPoint = { x: bird.x, y: bird.y };
@@ -337,12 +380,14 @@ function resetGame() {
   gameState.altitude = 0;
   gameState.altitudeMeters = 0;
   gameState.gameOver = false;
+  gameState.levelComplete = false;
   gameState.paused = false;
   gameState.started = true;
   gameState.cameraY = startY - cfg.viewport.designHeight * 0.7;
 
-  // Hide overlay
+  // Hide overlays
   gameOverlay.classList.remove('visible');
+  levelCompleteOverlay.classList.remove('visible');
 
   // Show touch hint again
   showTouchHint();
@@ -362,6 +407,12 @@ function hideTouchHint() {
 // ─── UI Events ───
 function bindUIEvents() {
   playAgainBtn.addEventListener('click', () => {
+    gameState.audio.resume();
+    gameState.haptics.selection?.();
+    resetGame();
+  });
+
+  levelCompleteReplayBtn.addEventListener('click', () => {
     gameState.audio.resume();
     gameState.haptics.selection?.();
     resetGame();
