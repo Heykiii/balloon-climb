@@ -12,18 +12,25 @@ export class HapticsManager {
   }
 
   async init() {
-    // Try to load Capacitor Haptics
-    try {
-      // Dynamic import for Capacitor
-      const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
-      this.capacitorHaptics = { Haptics, ImpactStyle };
-      this.initialized = true;
-      console.log('Capacitor Haptics initialized');
-    } catch (e) {
-      // Fallback to Web Vibration API
-      console.log('Capacitor Haptics not available, using Web Vibration API fallback');
-      this.initialized = true;
+    // Only try Capacitor Haptics if running in Capacitor environment
+    // On web (GitHub Pages), bare specifier imports fail without import map
+    if (window.Capacitor) {
+      try {
+        // Dynamic import for Capacitor - only works in Capacitor environment
+        const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
+        this.capacitorHaptics = { Haptics, ImpactStyle };
+        this.initialized = true;
+        console.log('Capacitor Haptics initialized');
+        return;
+      } catch (e) {
+        console.warn('Capacitor Haptics import failed, using Web Vibration API fallback:', e);
+      }
+    } else {
+      console.log('Web environment detected, using Web Vibration API for haptics');
     }
+
+    // Fallback to Web Vibration API for web
+    this.initialized = true;
   }
 
   async trigger(style) {
