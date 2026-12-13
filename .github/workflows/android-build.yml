@@ -31,14 +31,17 @@ jobs:
           cache: 'gradle'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          cmdline-tools-version: '11.0'
+          cmdline-tools-version: 14742923
 
       - name: Install Android SDK packages
         run: |
           sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;26.3.11579264"
         working-directory: /home/runner/work/balloon-climb/balloon-climb
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
