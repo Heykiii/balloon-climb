@@ -107,7 +107,12 @@ async function init() {
     gameState.renderer = new Renderer(canvas, cfg);
 
     updateLoading(35, 'Loading balloon sprite...');
-    await gameState.renderer.loadBalloonSprite();
+    try {
+      await gameState.renderer.loadBalloonSprite();
+    } catch (e) {
+      console.warn('Sprite load failed, using procedural fallback:', e.message);
+      // Continue with procedural rendering
+    }
 
     updateLoading(40, 'Initializing audio...');
     gameState.audio = new AudioEngine(cfg);
