@@ -29,15 +29,34 @@ export class BalloonSprite {
   }
 
   async load() {
+    // Try multiple possible paths for GitHub Pages compatibility
+    const paths = [
+      'assets/balloon_sprites.png',
+      './assets/balloon_sprites.png',
+      '/balloon-climb/assets/balloon_sprites.png',
+    ];
+
+    for (const path of paths) {
+      try {
+        await this.tryLoad(path);
+        return this;
+      } catch (e) {
+        console.warn(`Failed to load from ${path}:`, e.message);
+      }
+    }
+    throw new Error('Failed to load balloon_sprites.png from all paths');
+  }
+
+  tryLoad(path) {
     return new Promise((resolve, reject) => {
       this.image = new Image();
       this.image.onload = () => {
         this.loaded = true;
-        console.log(`Balloon sprite loaded: ${this.image.width}x${this.image.height}`);
+        console.log(`Balloon sprite loaded from ${path}: ${this.image.width}x${this.image.height}`);
         resolve(this);
       };
-      this.image.onerror = () => reject(new Error('Failed to load balloon_sprites.png'));
-      this.image.src = 'assets/balloon_sprites.png';
+      this.image.onerror = () => reject(new Error(`Failed to load from ${path}`));
+      this.image.src = path;
     });
   }
 

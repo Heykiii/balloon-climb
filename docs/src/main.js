@@ -107,7 +107,12 @@ async function init() {
     gameState.renderer = new Renderer(canvas, cfg);
 
     updateLoading(35, 'Loading balloon sprite...');
-    await gameState.renderer.loadBalloonSprite();
+    try {
+      await gameState.renderer.loadBalloonSprite();
+    } catch (e) {
+      console.warn('Sprite load failed, using procedural fallback:', e.message);
+      // Continue with procedural rendering
+    }
 
     updateLoading(40, 'Initializing audio...');
     gameState.audio = new AudioEngine(cfg);
@@ -249,6 +254,12 @@ function render() {
   const renderer = gameState.renderer;
   const physics = gameState.physics;
 
+  // Calculate balloon screen position for touch indicator
+  const balloonScreenX = physics.balloon.x;
+  const balloonScreenY = physics.balloon.y - gameState.cameraY;
+  gameState.input.balloonScreenX = balloonScreenX;
+  gameState.input.balloonScreenY = balloonScreenY;
+
   renderer.render({
     time: gameState.time,
     cameraY: gameState.cameraY,
@@ -258,7 +269,7 @@ function render() {
     windStrength: physics.wind.currentStrength,
     windRibbons: physics.wind.ribbons,
     windParticles: physics.wind.particles,
-  }, gameState.deltaTime);
+  }, gameState.deltaTime, gameState.input);
 
   // Update HUD
   updateHUD();
@@ -282,7 +293,8 @@ function updateStats() {
 }
 
 function updateHUD() {
-  hudCoins.textContent = gameState.coins;
+  const maxCoins = gameState.config.maxCoins || 35;
+  hudCoins.textContent = `${gameState.coins}/${maxCoins}`;
   hudAltitude.textContent = `${gameState.altitudeMeters}m`;
   hudBest.textContent = `${gameState.bestAltitude}m`;
 
