@@ -6,7 +6,6 @@ www/
 android/app/build/
 android/app/.cxx/
 android/.gradle/
-android/gradle/wrapper/gradle-wrapper.jar
 android/local.properties
 
 # Capacitor
